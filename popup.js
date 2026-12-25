@@ -1,8 +1,10 @@
 const speed = document.getElementById('speed');
 const pitch = document.getElementById('pitch');
+const crossfade = document.getElementById('crossfade');
 const preserve = document.getElementById('preserve');
 const speedVal = document.getElementById('speedVal');
 const pitchVal = document.getElementById('pitchVal');
+const crossfadeVal = document.getElementById('crossfadeVal');
 const status = document.getElementById('status');
 
 let sendTimer = null;
@@ -11,6 +13,8 @@ function updateLabels() {
   speedVal.textContent = Number(speed.value).toFixed(2) + '×';
   const n = Number(pitch.value);
   pitchVal.textContent = (n > 0 ? '+' : '') + n + ' полутонов';
+  const cf = Number(crossfade.value);
+  crossfadeVal.textContent = cf > 0 ? cf.toFixed(1) + ' с' : 'выкл';
 }
 
 async function send(showError = false) {
@@ -26,7 +30,8 @@ async function send(showError = false) {
     type: 'VKMC_SET',
     speed: Number(speed.value),
     pitch: Number(pitch.value),
-    preserve: preserve.checked
+    preserve: preserve.checked,
+    crossfade: Number(crossfade.value)
   };
 
   chrome.tabs.sendMessage(tab.id, payload, () => {
@@ -57,6 +62,11 @@ pitch.addEventListener('input', () => {
   scheduleSend(false);
 });
 
+crossfade.addEventListener('input', () => {
+  updateLabels();
+  scheduleSend(false);
+});
+
 preserve.addEventListener('change', () => {
   scheduleSend(false);
 });
@@ -66,6 +76,7 @@ document.getElementById('apply').addEventListener('click', () => send(true));
 document.getElementById('reset').addEventListener('click', () => {
   speed.value = 1;
   pitch.value = 0;
+  crossfade.value = 4;
   preserve.checked = true;
   updateLabels();
   send(true);
@@ -76,6 +87,7 @@ chrome.storage.local.get(['vkmc'], (res) => {
   if (saved) {
     speed.value = saved.speed ?? 1;
     pitch.value = saved.pitch ?? 0;
+    crossfade.value = saved.crossfade ?? 4;
     preserve.checked = saved.preserve !== false;
     updateLabels();
   }

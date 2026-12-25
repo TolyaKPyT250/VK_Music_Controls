@@ -1,15 +1,17 @@
 (() => {
-  if (window.__vkMusicControlsV27) return;
-  window.__vkMusicControlsV27 = true;
+  if (window.__vkMusicControlsV28) return;
+  window.__vkMusicControlsV28 = true;
 
   const state = {
     speed: 1,
     pitch: 0,
     preserve: true,
+    crossfade: 4,
     panel: null,
     trigger: null,
     mediaCount: 0,
-    isInstalling: false
+    isInstalling: false,
+    lastCrossfade: null
   };
 
   const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
@@ -20,7 +22,8 @@
       type: 'APPLY',
       speed: state.speed,
       pitch: state.pitch,
-      preserve: state.preserve
+      preserve: state.preserve,
+      crossfade: state.crossfade
     }, '*');
   }
 
@@ -30,7 +33,8 @@
         vkmc: {
           speed: state.speed,
           pitch: state.pitch,
-          preserve: state.preserve
+          preserve: state.preserve,
+          crossfade: state.crossfade
         }
       });
     } catch {}
@@ -40,6 +44,7 @@
     if (!state.panel) return;
     const speedEl = state.panel.querySelector('[data-vkmc-speed-value]');
     const pitchEl = state.panel.querySelector('[data-vkmc-pitch-value]');
+    const cfEl = state.panel.querySelector('[data-vkmc-crossfade-value]');
     const actualEl = state.panel.querySelector('[data-vkmc-actual]');
     const statusEl = state.panel.querySelector('[data-vkmc-status]');
 
@@ -47,6 +52,11 @@
     if (pitchEl) {
       const p = state.pitch;
       pitchEl.textContent = (p > 0 ? '+' : '') + p + ' полутонов';
+    }
+    if (cfEl) {
+      cfEl.textContent = state.crossfade > 0
+        ? state.crossfade.toFixed(1) + ' с'
+        : 'выкл';
     }
 
     if (actualEl) {
@@ -59,31 +69,38 @@
         mode = 'тон сохраняется';
       } else if (state.preserve && state.pitch !== 0) {
         targetRate = state.speed * ratio;
-        mode = 'тон ' + (state.pitch > 0 ? '+' : '') + state.pitch + ' пт (темп тоже меняется)';
+        mode = 'тон ' + (state.pitch > 0 ? '+' : '') + state.pitch + ' пт';
       } else {
         targetRate = state.speed * ratio;
         mode = 'тон и темп связаны';
       }
 
       const clamped = clamp(targetRate, 0.25, 4);
-      actualEl.textContent = 'Итог: ' + clamped.toFixed(2) + '× · ' + mode;
+      const cfText = state.crossfade > 0 ? ' · кроссфейд ' + state.crossfade.toFixed(1) + ' с' : '';
+      actualEl.textContent = 'Итог: ' + clamped.toFixed(2) + '× · ' + mode + cfText;
     }
 
     if (statusEl) {
-      if (state.mediaCount > 0) {
-        statusEl.textContent = '✓ Аудио VK захвачено, применяется на лету';
-        statusEl.style.color = '#7cd992';
-      } else {
-        statusEl.textContent = 'Ожидание аудиопотока VK…';
-        statusEl.style.color = '#aeb8c7';
-      }
+  if (state.mediaCount > 0) {
+    const cf = state.crossfade > 0 ? ` · кроссфейд ${state.crossfade.toFixed(1)} с` : '';
+    let cfNote = '';
+    if (state.lastCrossfade && state.lastCrossfade.mode) {
+      cfNote = ` · CF: ${state.lastCrossfade.mode}`;
     }
+    statusEl.textContent = '✓ Аудио VK захвачено' + cf + cfNote;
+    statusEl.style.color = '#7cd992';
+  } else {
+    statusEl.textContent = 'Ожидание аудиопотока VK…';
+    statusEl.style.color = '#aeb8c7';
+  }
+}
 
     if (state.trigger) {
       const isActive =
         Math.abs(state.speed - 1) > 0.001 ||
         state.pitch !== 0 ||
-        !state.preserve;
+        !state.preserve ||
+        state.crossfade > 0;
       state.trigger.classList.toggle('vkmc-active', isActive);
     }
   }
@@ -93,9 +110,11 @@
     const speed = state.panel.querySelector('[data-vkmc-speed]');
     const pitch = state.panel.querySelector('[data-vkmc-pitch]');
     const preserve = state.panel.querySelector('[data-vkmc-preserve]');
+    const cf = state.panel.querySelector('[data-vkmc-crossfade]');
     if (speed) speed.value = String(state.speed);
     if (pitch) pitch.value = String(state.pitch);
     if (preserve) preserve.checked = state.preserve;
+    if (cf) cf.value = String(state.crossfade);
     updateReadouts();
   }
 
@@ -111,6 +130,8 @@
       <input data-vkmc-speed type="range" min="0.5" max="2.5" step="0.05" value="1">
       <label class="vkmc-label"><span>Тональность</span><b data-vkmc-pitch-value>0 полутонов</b></label>
       <input data-vkmc-pitch type="range" min="-12" max="12" step="1" value="0">
+      <label class="vkmc-label"><span>Кроссфейд</span><b data-vkmc-crossfade-value>4.0 с</b></label>
+      <input data-vkmc-crossfade type="range" min="0" max="12" step="0.5" value="4">
       <label class="vkmc-check"><input data-vkmc-preserve type="checkbox" checked> Сохранять тон при изменении скорости</label>
       <div class="vkmc-actual" data-vkmc-actual>Итог: 1.00×</div>
       <div class="vkmc-status" data-vkmc-status>Ожидание аудиопотока VK…</div>
@@ -132,6 +153,13 @@
       saveState();
     });
 
+    panel.querySelector('[data-vkmc-crossfade]').addEventListener('input', (e) => {
+      state.crossfade = Number(e.target.value);
+      updateReadouts();
+      sendApplyToMain();
+      saveState();
+    });
+
     panel.querySelector('[data-vkmc-preserve]').addEventListener('change', (e) => {
       state.preserve = e.target.checked;
       updateReadouts();
@@ -143,6 +171,7 @@
       state.speed = 1;
       state.pitch = 0;
       state.preserve = true;
+      state.crossfade = 4;
       syncPanelUI();
       sendApplyToMain();
       saveState();
@@ -161,14 +190,14 @@
     if (!state.panel) return;
     const rect = trigger.getBoundingClientRect();
     const panelWidth = 280;
-    const panelHeight = 300;
+    const panelHeight = 340;
     const left = Math.max(8, Math.min(window.innerWidth - panelWidth - 8, rect.right - panelWidth));
     const top = Math.max(8, Math.min(window.innerHeight - panelHeight, rect.bottom + 8));
     state.panel.style.left = left + 'px';
     state.panel.style.top = top + 'px';
   }
 
-  /* ======= Поиск верхнего плеера по таймеру 0:21 и ряду иконок ======= */
+  /* ======= Поиск верхнего плеера по таймеру 0:21 ======= */
   function findTimeLeavesInTop() {
     const result = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -188,7 +217,6 @@
 
   function findTopPlayer() {
     const timeEls = findTimeLeavesInTop();
-
     let best = null;
     let bestScore = -1;
 
@@ -206,10 +234,7 @@
         ) {
           const controlsCount = cur.querySelectorAll('svg, button, [role="button"]').length;
           if (controlsCount >= 6) {
-            // Проверяем, что внутри реально есть кнопка play/pause или несколько иконок
-            let score = controlsCount * 2;
-            score += Math.min(20, r.width / 50);
-            // Приоритет элементу, у которого position fixed/sticky или родитель fixed/sticky
+            let score = controlsCount * 2 + Math.min(20, r.width / 50);
             let p = cur;
             for (let j = 0; j < 4 && p && p !== document.body; j++) {
               const pos = getComputedStyle(p).position;
@@ -248,11 +273,8 @@
 
   function findMountPoint(player) {
     const timeEl = findTimeElementInPlayer(player);
-    if (!timeEl) {
-      return { container: player, before: null };
-    }
+    if (!timeEl) return { container: player, before: null };
 
-    // Поднимаемся от 0:21 до обёртки времени (ширина < 90px)
     let timeBlock = timeEl;
     while (
       timeBlock.parentElement &&
@@ -264,8 +286,6 @@
     }
 
     const container = timeBlock.parentElement || player;
-
-    // Ищем кнопку Тт / ♪ слева от таймера (предыдущие соседи в ряду)
     let prev = timeBlock.previousElementSibling;
     let ttNode = null;
 
@@ -275,19 +295,15 @@
         prev.querySelector('svg, button, [role="button"]')
       ) {
         ttNode = prev;
-        // Нам нужна именно кнопка Тт (ближайшая слева)
         break;
       }
       prev = prev.previousElementSibling;
     }
 
     if (ttNode && ttNode.parentElement === container) {
-      // Вставляем перед кнопкой Тт (между ♪ и Тт) либо после неё?
-      // Перед Тт — рядом с ♪; если хотите после Тт — замените ttNode на ttNode.nextSibling.
       return { container, before: ttNode };
     }
 
-    // Если нашли Тт, но он вложен глубже — вставляем перед timeBlock (после Тт)
     return { container, before: timeBlock };
   }
 
@@ -304,12 +320,8 @@
 
     state.isInstalling = true;
     try {
-      if (!state.panel) {
-        makePanel();
-      }
-      if (!state.panel.isConnected) {
-        document.body.appendChild(state.panel);
-      }
+      if (!state.panel) makePanel();
+      if (!state.panel.isConnected) document.body.appendChild(state.panel);
 
       if (!state.trigger) {
         const trigger = document.createElement('button');
@@ -321,15 +333,15 @@
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M10 17.2V6.6l8-2v8.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
             <circle cx="7.5" cy="17.2" r="2.5" fill="currentColor"/>
-           <circle cx="15.5" cy="15.8" r="2.5" fill="currentColor"/>
-         </svg>
-       `;
+            <circle cx="15.5" cy="15.8" r="2.5" fill="currentColor"/>
+          </svg>
+        `;
 
         trigger.addEventListener('click', (e) => {
           e.stopPropagation();
           const isOpen = state.panel.classList.toggle('vkmc-open');
           if (isOpen) positionPanel(trigger);
-       });
+        });
 
         state.trigger = trigger;
       }
@@ -356,17 +368,20 @@
     }
   }
 
-  /* ======= События и связь ======= */
   document.addEventListener('click', () => {
     if (state.panel) state.panel.classList.remove('vkmc-open');
   });
 
   window.addEventListener('message', (e) => {
-    const data = e.data;
-    if (!data || data.__vkmc !== true || data.type !== 'STATUS') return;
-    state.mediaCount = Number(data.mediaCount) || 0;
-    updateReadouts();
-  });
+  const data = e.data;
+  if (!data || data.__vkmc !== true || data.type !== 'STATUS') return;
+  state.mediaCount = Number(data.mediaCount) || 0;
+  if (data.lastCrossfade) state.lastCrossfade = data.lastCrossfade;
+  if (typeof data.crossfade === 'number' && state.crossfade !== data.crossfade) {
+    // не перетираем ползунок, просто обновляем отображение
+  }
+  updateReadouts();
+});
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (!msg) return;
@@ -375,6 +390,9 @@
       state.speed = clamp(Number(msg.speed) || 1, 0.25, 4);
       state.pitch = clamp(Number(msg.pitch) || 0, -12, 12);
       if (typeof msg.preserve === 'boolean') state.preserve = msg.preserve;
+      if (msg.crossfade !== undefined) {
+        state.crossfade = clamp(Number(msg.crossfade) || 0, 0, 12);
+      }
 
       syncPanelUI();
       sendApplyToMain();
@@ -384,7 +402,8 @@
       sendResponse({
         speed: state.speed,
         pitch: state.pitch,
-        preserve: state.preserve
+        preserve: state.preserve,
+        crossfade: state.crossfade
       });
     }
     return true;
@@ -397,6 +416,9 @@
         state.speed = clamp(Number(saved.speed) || 1, 0.25, 4);
         state.pitch = clamp(Number(saved.pitch) || 0, -12, 12);
         state.preserve = saved.preserve !== false;
+        if (saved.crossfade !== undefined) {
+          state.crossfade = clamp(Number(saved.crossfade) || 0, 0, 12);
+        }
         syncPanelUI();
         sendApplyToMain();
       }
