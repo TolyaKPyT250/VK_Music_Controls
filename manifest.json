@@ -1,17 +1,52 @@
 {
   "manifest_version": 3,
   "name": "VK Music Controls",
-  "version": "1.0.0",
-  "description": "Управление скоростью и тоном музыки на vk.com",
-  "permissions": ["activeTab"],
-  "host_permissions": ["https://vk.com/*", "https://*.vk.com/*"],
+  "version": "2.3.0",
+  "description": "Управление скоростью и тональностью музыки прямо в плеере VK",
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://vk.com/*",
+    "https://*.vk.com/*",
+    "https://vk.ru/*",
+    "https://*.vk.ru/*"
+  ],
   "action": {
     "default_title": "VK Music Controls",
     "default_popup": "popup.html"
   },
-  "content_scripts": [{
-    "matches": ["https://vk.com/*", "https://*.vk.com/*"],
-    "js": ["content.js"],
-    "run_at": "document_idle"
-  }]
+  "content_scripts": [
+    {
+      "matches": [
+        "https://vk.com/*",
+        "https://*.vk.com/*",
+        "https://vk.ru/*",
+        "https://*.vk.ru/*"
+      ],
+      "js": [
+        "inject.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://vk.com/*",
+        "https://*.vk.com/*",
+        "https://vk.ru/*",
+        "https://*.vk.ru/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "styles.css"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
 }

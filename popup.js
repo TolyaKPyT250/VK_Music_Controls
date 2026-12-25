@@ -5,33 +5,80 @@ const speedVal = document.getElementById('speedVal');
 const pitchVal = document.getElementById('pitchVal');
 const status = document.getElementById('status');
 
+let sendTimer = null;
+
 function updateLabels() {
   speedVal.textContent = Number(speed.value).toFixed(2) + '×';
   const n = Number(pitch.value);
   pitchVal.textContent = (n > 0 ? '+' : '') + n + ' полутонов';
 }
-speed.addEventListener('input', updateLabels);
-pitch.addEventListener('input', updateLabels);
 
-async function send() {
-  const [tab] = await chrome.tabs.query({active:true, currentWindow:true});
-  if (!tab || !tab.id || !/^https:\/\/([^.]+\.)?vk\.com\//.test(tab.url || '')) {
-    status.textContent = 'Откройте сайт vk.com';
+async function send(showError = false) {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const url = (tab && tab.url) || '';
+
+  if (!tab || !tab.id || !/^https:\/\/([^.]+\.)?(vk\.com|vk\.ru)\//.test(url)) {
+    if (showError) status.textContent = 'Откройте сайт vk.ru или vk.com';
     return;
   }
-  chrome.tabs.sendMessage(tab.id, {
-    type:'VKMC_SET',
-    speed:Number(speed.value),
-    pitch:Number(pitch.value),
-    preserve:preserve.checked
-  }, () => {
-    if (chrome.runtime.lastError) status.textContent = 'Обновите страницу VK и попробуйте снова';
-    else status.textContent = 'Настройки применены';
+
+  const payload = {
+    type: 'VKMC_SET',
+    speed: Number(speed.value),
+    pitch: Number(pitch.value),
+    preserve: preserve.checked
+  };
+
+  chrome.tabs.sendMessage(tab.id, payload, () => {
+    if (chrome.runtime.lastError) {
+      if (showError) status.textContent = 'Обновите страницу VK (F5) и попробуйте снова';
+    } else {
+      status.textContent = 'Настройки применены (на лету)';
+      chrome.storage.local.set({ vkmc: payload });
+    }
   });
 }
-document.getElementById('apply').addEventListener('click', send);
-document.getElementById('reset').addEventListener('click', () => {
-  speed.value = 1; pitch.value = 0; preserve.checked = true;
-  updateLabels(); send();
+
+function scheduleSend(showError = false) {
+  if (sendTimer) clearTimeout(sendTimer);
+  sendTimer = setTimeout(() => {
+    sendTimer = null;
+    send(showError);
+  }, 45);
+}
+
+speed.addEventListener('input', () => {
+  updateLabels();
+  scheduleSend(false);
 });
+
+pitch.addEventListener('input', () => {
+  updateLabels();
+  scheduleSend(false);
+});
+
+preserve.addEventListener('change', () => {
+  scheduleSend(false);
+});
+
+document.getElementById('apply').addEventListener('click', () => send(true));
+
+document.getElementById('reset').addEventListener('click', () => {
+  speed.value = 1;
+  pitch.value = 0;
+  preserve.checked = true;
+  updateLabels();
+  send(true);
+});
+
+chrome.storage.local.get(['vkmc'], (res) => {
+  const saved = res && res.vkmc;
+  if (saved) {
+    speed.value = saved.speed ?? 1;
+    pitch.value = saved.pitch ?? 0;
+    preserve.checked = saved.preserve !== false;
+    updateLabels();
+  }
+});
+
 updateLabels();

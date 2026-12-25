@@ -10,26 +10,30 @@
   .row{display:flex;justify-content:space-between;align-items:center;margin:13px 0 6px}
   output{color:#8ab4ff;font-weight:700}
   input[type=range]{width:100%;accent-color:#5181b8}
-  .preserve{display:flex;gap:8px;align-items:center;margin:15px 0}
+  .preserve{display:flex;gap:8px;align-items:center;margin:12px 0;cursor:pointer}
   button{border:0;border-radius:8px;padding:9px 12px;background:#5181b8;color:white;cursor:pointer}
+  button:hover{background:#618fc9}
   .buttons{display:flex;gap:8px;flex-wrap:wrap}
   .hint{font-size:11px;color:#aab2c0;margin-top:12px}
-  #status{font-size:12px;color:#9bd49b;min-height:17px}
+  #status{font-size:12px;color:#9bd49b;min-height:17px;margin-top:8px}
 </style>
 </head>
 <body>
 <h2>VK Music Controls</h2>
 <div class="row"><label for="speed">Скорость</label><output id="speedVal">1.00×</output></div>
-<input id="speed" type="range" min="0.5" max="2" step="0.05" value="1">
+<input id="speed" type="range" min="0.5" max="2.5" step="0.05" value="1">
+
 <div class="row"><label for="pitch">Тон</label><output id="pitchVal">0 полутонов</output></div>
 <input id="pitch" type="range" min="-12" max="12" step="1" value="0">
+
 <label class="preserve"><input id="preserve" type="checkbox" checked> Сохранять тон при изменении скорости</label>
+
 <div class="buttons">
   <button id="reset">Сбросить</button>
   <button id="apply">Применить</button>
 </div>
 <div id="status"></div>
-<div class="hint">Изменения применяются к текущей вкладке VK. При отключённом сохранении тона изменение высоты звучания также влияет на длительность воспроизведения.</div>
+<div class="hint">Ползунки применяются сразу во время воспроизведения.</div>
 <script src="popup.js"></script>
 </body>
 </html>

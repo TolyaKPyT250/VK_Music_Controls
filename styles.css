@@ -1,0 +1,130 @@
+.vkmc-trigger {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  max-width: 28px !important;
+  margin: 0 4px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: #a5a7ab !important;
+  cursor: pointer !important;
+  align-self: center !important;
+  vertical-align: middle !important;
+  flex: 0 0 28px !important;
+  box-sizing: border-box !important;
+  position: relative !important;
+  top: 0 !important;
+  transform: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  transition: background-color .12s ease, color .12s ease !important;
+}
+.vkmc-trigger svg {
+  width: 20px !important;
+  height: 20px !important;
+  display: block !important;
+  pointer-events: none !important;
+  flex: 0 0 auto !important;
+}
+.vkmc-trigger:hover {
+  background: rgba(255, 255, 255, .08) !important;
+  color: #e1e3e6 !important;
+}
+.vkmc-trigger.vkmc-active {
+  color: #71aaeb !important;
+}
+.vkmc-trigger.vkmc-active:hover {
+  color: #8bbcf2 !important;
+}
+
+.vkmc-panel {
+  display: none;
+  position: fixed !important;
+  z-index: 2147483647 !important;
+  width: 280px !important;
+  box-sizing: border-box !important;
+  padding: 14px !important;
+  border-radius: 12px !important;
+  color: #f3f5f8 !important;
+  background: #202329 !important;
+  border: 1px solid rgba(255, 255, 255, .13) !important;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, .45) !important;
+  font: 13px/1.4 Arial, sans-serif !important;
+  text-align: left !important;
+}
+.vkmc-panel.vkmc-open {
+  display: block !important;
+}
+.vkmc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 13px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.vkmc-close {
+  background: transparent !important;
+  border: 0 !important;
+  color: #c8cbd1 !important;
+  font-size: 21px !important;
+  cursor: pointer !important;
+  padding: 0 4px !important;
+}
+.vkmc-label {
+  display: flex !important;
+  justify-content: space-between !important;
+  margin: 10px 0 5px !important;
+  color: #e5e7eb !important;
+}
+.vkmc-label b {
+  color: #8ab4ff !important;
+  font-weight: 700 !important;
+}
+.vkmc-panel input[type=range] {
+  width: 100% !important;
+  margin: 0 0 8px !important;
+  accent-color: #71a7ed !important;
+}
+.vkmc-check {
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  margin: 10px 0 !important;
+  color: #d5d9e0 !important;
+  cursor: pointer !important;
+}
+.vkmc-check input {
+  accent-color: #71a7ed !important;
+}
+.vkmc-actual {
+  color: #aeb8c7 !important;
+  font-size: 11px !important;
+  margin: 7px 0 4px !important;
+}
+.vkmc-status {
+  color: #aeb8c7 !important;
+  font-size: 11px !important;
+  margin: 0 0 10px !important;
+}
+.vkmc-reset {
+  border: 0 !important;
+  border-radius: 7px !important;
+  padding: 7px 11px !important;
+  background: #426b9d !important;
+  color: white !important;
+  cursor: pointer !important;
+}
+.vkmc-reset:hover {
+  background: #4f7cb3 !important;
+}
+.vkmc-note {
+  color: #929ba9 !important;
+  font-size: 10px !important;
+  margin-top: 10px !important;
+}
